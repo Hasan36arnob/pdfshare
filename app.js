@@ -259,7 +259,7 @@ function renderTurnstile() {
 function uploadWithProgress(signedUrl, file) {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open("POST", signedUrl);
+    request.open("PUT", signedUrl);
     request.setRequestHeader("Content-Type", "application/pdf");
     request.setRequestHeader("x-upsert", "false");
     request.upload.addEventListener("progress", (event) => {
