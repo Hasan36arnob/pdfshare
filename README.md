@@ -36,10 +36,11 @@ npx supabase functions deploy create-upload
 The migration creates the public `pdfs` bucket (PDF MIME type, 25 MB limit), the `documents` table, read-only public policies, and the `publish_document` metadata function. Storage writes are issued only through the Edge Function after Turnstile verification. The function uses Supabase's server-managed `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` environment values; do not set or expose the service-role key in the site.
 
 Add your production website hostname to the Turnstile widget's allowed hostnames. For local testing, add the local hostname to the widget or create a separate development widget and use its site/secret keys. Cloudflare's documented dummy keys may be used for local development only and must never be deployed.
+`TURNSTILE_EXPECTED_HOSTNAME` must exactly match the hostname visitors use, without a scheme or path. The default Pages hostname is `hasan36arnob.github.io`.
 
 ## Local setup
 
-Run `npm install`. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `TURNSTILE_SITE_KEY`. Keep `TURNSTILE_SECRET_KEY` server-side (it is consumed by `supabase secrets set`, not the browser config generator).
+Run `npm install`. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `TURNSTILE_SITE_KEY`. Keep `TURNSTILE_SECRET_KEY` and `TURNSTILE_EXPECTED_HOSTNAME` server-side (they are consumed by `supabase secrets set`, not the browser config generator).
 
 ```powershell
 npm run configure

@@ -251,8 +251,14 @@ function renderTurnstile() {
   turnstileWidgetId = window.turnstile.render("#turnstile-container", {
     sitekey: config.turnstileSiteKey,
     callback: (token) => { captchaToken = token; },
-    "expired-callback": () => { captchaToken = ""; },
-    "error-callback": () => { captchaToken = ""; },
+    "expired-callback": () => {
+      captchaToken = "";
+      setMessage("The spam-protection check expired. Refresh the page before uploading.");
+    },
+    "error-callback": () => {
+      captchaToken = "";
+      setMessage("Spam protection could not be completed. Check your connection and refresh the page.");
+    },
   });
 }
 
