@@ -31,9 +31,10 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 npx supabase secrets set TURNSTILE_SECRET_KEY=YOUR_TURNSTILE_SECRET_KEY TURNSTILE_EXPECTED_HOSTNAME=hasan36arnob.github.io
 npx supabase functions deploy create-upload
+npx supabase functions deploy delete-document
 ```
 
-The migration creates the public `pdfs` bucket (PDF MIME type, 25 MB limit), the `documents` table, read-only public policies, and the `publish_document` metadata function. Storage writes are issued only through the Edge Function after Turnstile verification. The function uses Supabase's server-managed `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` environment values; do not set or expose the service-role key in the site.
+The migrations create the public `pdfs` bucket (PDF MIME type, 25 MB limit), the `documents` table, read-only public policies, and the `publish_document` metadata function. The uploader-only deletion migration adds a private token table and service-role-only database functions. Storage writes and deletions are issued only through Edge Functions. `create-upload` verifies Turnstile before issuing an upload URL and a one-time deletion key. The key is returned only to the uploading browser; only its SHA-256 hash is stored server-side. The Edge Functions use Supabase's server-managed `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` environment values; do not set or expose the service-role key in the site.
 
 Add your production website hostname to the Turnstile widget's allowed hostnames. For local testing, add the local hostname to the widget or create a separate development widget and use its site/secret keys. Cloudflare's documented dummy keys may be used for local development only and must never be deployed.
 `TURNSTILE_EXPECTED_HOSTNAME` must exactly match the hostname visitors use, without a scheme or path. The default Pages hostname is `hasan36arnob.github.io`.
@@ -63,9 +64,11 @@ The included workflow runs `npm test`, creates the browser-safe `config.js`, and
 ## Security and operational notes
 
 - Anonymous visitors can list/read shared PDFs and publish no metadata except a row backed by a matching uploaded object. They cannot directly insert, alter, or delete metadata or storage objects.
+- Uploader-only deletion is authorized by a high-entropy secret held in that browser's local storage; the database stores only its hash in a private schema. Delete requests are verified server-side, and public visitors cannot access the token table or deletion functions.
+- Deletion access is tied to the browser used for upload. Clearing that browser's site data or switching devices loses the deletion key; there is no recovery flow, and the public share link remains read-only.
 - Turnstile is checked by the Edge Function before it issues a signed upload URL. Supabase bucket limits enforce accepted MIME type and maximum object size.
 - Client-side PDF signature checks improve feedback but are not a full malware scanner or a cryptographic proof that a document is safe. Only share files you have rights to distribute; avoid uploading sensitive or confidential documents.
-- Anonymous uploads are intentionally public and permanent. There is no user identity, self-service deletion, or abuse-report workflow; configure Turnstile and monitor Supabase usage before sharing the site widely.
+- Anonymous uploads and share links are public. Uploaders can permanently delete their own PDFs from the browser used for upload; there is no user identity or abuse-report workflow. Configure Turnstile and monitor Supabase usage before sharing the site widely.
 - GitHub Pages and this repository do not receive or host the PDFs.
 
 ## Tests

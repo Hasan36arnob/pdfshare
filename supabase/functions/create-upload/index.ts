@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createDeleteToken, hashDeleteToken } from "../_shared/delete-token.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -84,6 +85,7 @@ Deno.serve(async (request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
   const id = crypto.randomUUID();
+  const deleteToken = createDeleteToken();
   const { data, error } = await admin.storage
     .from("pdfs")
     .createSignedUploadUrl(`${id}.pdf`);
@@ -92,5 +94,14 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Could not authorize the upload" }, 503);
   }
 
-  return jsonResponse({ id, signedUrl: data.signedUrl });
+  const { error: tokenError } = await admin.rpc("store_document_delete_token", {
+    p_document_id: id,
+    p_token_hash: await hashDeleteToken(deleteToken),
+  });
+  if (tokenError) {
+    console.error("Could not store PDF deletion access:", tokenError.message);
+    return jsonResponse({ error: "Could not authorize the upload" }, 503);
+  }
+
+  return jsonResponse({ id, signedUrl: data.signedUrl, deleteToken });
 });

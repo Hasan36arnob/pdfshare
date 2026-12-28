@@ -3,6 +3,9 @@ import { validatePdf } from "./pdf-validation.js";
 const config = window.PDFSHARE_CONFIG ?? {};
 const configured = Boolean(config.supabaseUrl && config.supabaseAnonKey);
 const MAX_TITLE_LENGTH = 120;
+const OWNED_DOCUMENTS_STORAGE_KEY = "pdfshare.owned-documents.v1";
+const DOCUMENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const DELETE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const client = configured && window.supabase?.createClient
   ? window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey)
   : null;
@@ -32,6 +35,29 @@ let turnstileAttempts = 0;
 function setMessage(text, success = false) {
   message.textContent = text;
   message.classList.toggle("success", success);
+}
+
+function readOwnedDocuments() {
+  const serialized = window.localStorage.getItem(OWNED_DOCUMENTS_STORAGE_KEY);
+  if (!serialized) return Object.create(null);
+
+  const parsed = JSON.parse(serialized);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Saved PDF deletion access is invalid.");
+  }
+
+  const ownedDocuments = Object.create(null);
+  for (const [id, token] of Object.entries(parsed)) {
+    if (!DOCUMENT_ID_PATTERN.test(id) || typeof token !== "string" || !DELETE_TOKEN_PATTERN.test(token)) {
+      throw new Error("Saved PDF deletion access is invalid.");
+    }
+    ownedDocuments[id] = token;
+  }
+  return ownedDocuments;
+}
+
+function saveOwnedDocuments(ownedDocuments) {
+  window.localStorage.setItem(OWNED_DOCUMENTS_STORAGE_KEY, JSON.stringify(ownedDocuments));
 }
 
 function setProgress(percent, label) {
@@ -71,7 +97,7 @@ function pdfUrl(id, downloadName) {
   return url.toString();
 }
 
-function makeDocumentRow(record) {
+function makeDocumentRow(record, deleteToken) {
   const row = document.createElement("article");
   row.className = "document-row";
 
@@ -124,6 +150,47 @@ function makeDocumentRow(record) {
     }
   });
   actions.append(viewLink, downloadLink, copyButton);
+  if (deleteToken) {
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "delete-button";
+    deleteButton.textContent = "Delete";
+    deleteButton.setAttribute("aria-label", `Delete ${record.title}`);
+    deleteButton.addEventListener("click", async () => {
+      if (!window.confirm(`Permanently delete "${record.title}"? Its public share link will stop working.`)) return;
+      deleteButton.disabled = true;
+      try {
+        const { error } = await client.functions.invoke("delete-document", {
+          body: { id: record.id, deleteToken },
+        });
+        if (error) throw new Error("Could not delete this PDF. Please try again.");
+
+        const index = documents.findIndex((item) => item.id === record.id);
+        if (index >= 0) documents.splice(index, 1);
+        let accessRemoved = true;
+        try {
+          const ownedDocuments = readOwnedDocuments();
+          delete ownedDocuments[record.id];
+          saveOwnedDocuments(ownedDocuments);
+        } catch (error) {
+          accessRemoved = false;
+          console.error("The PDF was deleted but its local deletion key could not be cleared:", error);
+        }
+        renderDocuments();
+        setMessage(
+          accessRemoved
+            ? "PDF deleted. Its public share link no longer works."
+            : "PDF deleted, but this browser could not clear its saved deletion key.",
+          accessRemoved,
+        );
+      } catch (error) {
+        console.error("PDF deletion failed:", error);
+        setMessage(error instanceof Error ? error.message : "Could not delete this PDF.");
+        deleteButton.disabled = false;
+      }
+    });
+    actions.append(deleteButton);
+  }
   row.append(main, date, size, actions);
   return row;
 }
@@ -131,6 +198,13 @@ function makeDocumentRow(record) {
 function renderDocuments() {
   const query = searchInput.value.trim().toLocaleLowerCase();
   const filtered = documents.filter((item) => item.title.toLocaleLowerCase().includes(query));
+  let ownedDocuments = Object.create(null);
+  try {
+    ownedDocuments = readOwnedDocuments();
+  } catch (error) {
+    console.error("Could not read private PDF deletion access:", error);
+    setMessage("Saved delete access could not be read. Keep this browser's storage enabled to manage your uploads.");
+  }
   documentList.replaceChildren();
   if (filtered.length === 0) {
     const empty = document.createElement("div");
@@ -147,7 +221,9 @@ function renderDocuments() {
     empty.append(title, detail);
     documentList.append(empty);
   } else {
-    for (const document of filtered) documentList.append(makeDocumentRow(document));
+    for (const document of filtered) {
+      documentList.append(makeDocumentRow(document, ownedDocuments[document.id]));
+    }
   }
   libraryFooter.textContent = `${filtered.length} ${filtered.length === 1 ? "document" : "documents"} shown`;
 }
@@ -203,7 +279,7 @@ async function loadSharedDocument(id) {
   const section = document.querySelector("#viewer-section");
   const title = document.querySelector("#viewer-title");
   const meta = document.querySelector("#viewer-meta");
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+  if (!DOCUMENT_ID_PATTERN.test(id)) {
     title.textContent = "That share link is not valid.";
     meta.textContent = "Check that the URL is complete and try again.";
     section.hidden = false;
@@ -329,7 +405,14 @@ async function handleUpload(event) {
     });
     captchaToken = "";
     if (error) throw new Error("The upload could not be authorized. Refresh the spam check and try again.");
-    if (!data?.id) throw new Error("The upload service returned an invalid response.");
+    if (!data?.id || !DOCUMENT_ID_PATTERN.test(data.id)
+      || typeof data.deleteToken !== "string" || !DELETE_TOKEN_PATTERN.test(data.deleteToken)) {
+      throw new Error("The upload service returned an invalid response.");
+    }
+
+    const ownedDocuments = readOwnedDocuments();
+    ownedDocuments[data.id] = data.deleteToken;
+    saveOwnedDocuments(ownedDocuments);
 
     await uploadWithProgress(getSignedUploadUrl(data), file);
     setProgress(90, "Saving document details…");
@@ -344,7 +427,7 @@ async function handleUpload(event) {
       throw new Error("The PDF uploaded, but its details could not be saved. Contact the site owner before retrying.");
     }
     setProgress(100, "Upload complete");
-    setMessage("Your PDF is ready to share. Its link is now in the library below.", true);
+    setMessage("Your PDF is ready to share. Delete access is saved in this browser.", true);
     form.reset();
     selectedFileLabel.hidden = true;
     titleInput.value = "";

@@ -105,8 +105,11 @@ h2 { margin-bottom: 0; font-size: 25px; line-height: 1.25; letter-spacing: -1.05
 .document-name { overflow: hidden; margin-top: 4px; color: #a0a8a1; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .document-date, .document-size { color: #818a83; font-size: 10px; }
 .document-actions { display: flex; justify-content: end; gap: 6px; }
-.document-actions a, .copy-button { min-height: 31px; padding: 0 10px; border: 1px solid #e5e9e3; border-radius: 5px; display: inline-flex; align-items: center; gap: 5px; background: white; color: #506056; cursor: pointer; font-size: 10px; font-weight: 600; }
+.document-actions a, .copy-button, .document-actions .delete-button { min-height: 31px; padding: 0 10px; border: 1px solid #e5e9e3; border-radius: 5px; display: inline-flex; align-items: center; gap: 5px; background: white; color: #506056; cursor: pointer; font-size: 10px; font-weight: 600; }
 .document-actions a:hover, .copy-button:hover { border-color: #b7c8b6; color: var(--green); }
+.document-actions .delete-button { border-color: #efdbd7; color: #a34d42; }
+.document-actions .delete-button:hover:not(:disabled) { border-color: #d7aaa2; background: #fff8f6; }
+.document-actions .delete-button:disabled { opacity: .55; cursor: wait; }
 .document-actions .view-link { border-color: #dae4d8; background: #f4f7f1; color: var(--green); }
 .loading-state, .empty-state, .error-state { min-height: 116px; display: flex; align-items: center; justify-content: center; gap: 9px; color: #8a938c; font-size: 12px; text-align: center; }
 .empty-state { flex-direction: column; gap: 5px; }.empty-state strong { color: #566259; font-size: 13px; }.empty-state span { font-size: 11px; }
