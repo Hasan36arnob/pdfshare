@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8fb">
+    <meta name="description" content="Share useful PDFs with a simple, lasting link.">
+    <title>PDFShare — Share documents, simply</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./config.js"></script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="PDFShare home">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>PDF<span class="brand-light">Share</span></span>
+      </a>
+      <a class="header-link" href="#library">Explore library <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> A little more knowledge, shared</div>
+          <h1 id="hero-title">Good reads<br>are meant to be <span>shared.</span></h1>
+          <p class="hero-description">Give a useful document a home on the web. Upload a PDF, get a link, and pass it along.</p>
+          <a class="button button-primary hero-button" href="#upload">
+            Share a PDF <span aria-hidden="true">↗</span>
+          </a>
+          <div class="hero-note"><span aria-hidden="true">⌁</span> No account needed · Free to share</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-glow"></div>
+          <div class="paper paper-back"></div>
+          <div class="paper paper-middle"></div>
+          <div class="paper paper-front">
+            <div class="paper-top"><span>FIELD NOTES&nbsp; / &nbsp;NO. 08</span><span class="paper-stamp">OPEN</span></div>
+            <div class="book-cover"><div class="cover-sun"></div><div class="cover-horizon"></div><span>THE ART OF<br>NOTICING</span><small>A field guide to paying attention</small></div>
+            <div class="paper-lines"><i></i><i></i><i></i></div>
+          </div>
+          <div class="floating-note"><span class="note-icon">↗</span><span>One link.<br><strong>Passed along.</strong></span></div>
+          <div class="art-caption">A SMALL LIBRARY FOR THE CURIOUS</div>
+        </div>
+      </section>
+
+      <section class="upload-section" id="upload" aria-labelledby="upload-title">
+        <div class="section-heading">
+          <div><div class="section-kicker">01 — SHARE SOMETHING</div><h2 id="upload-title">Your next good read starts here.</h2></div>
+          <p>Share something worth keeping.</p>
+        </div>
+        <form id="upload-form" class="upload-card">
+          <label class="drop-zone" id="drop-zone" for="pdf-file">
+            <input id="pdf-file" name="pdf" type="file" accept="application/pdf,.pdf" hidden>
+            <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4.5 15.5v3A1.5 1.5 0 006 20h12a1.5 1.5 0 001.5-1.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="drop-title">Drop your PDF here, or <span>browse</span></span>
+            <span class="drop-subtitle">PDF only · Up to 25 MB</span>
+            <span class="selected-file" id="selected-file" hidden></span>
+          </label>
+          <div class="upload-fields">
+            <label class="field-label" for="pdf-title">Give it a title <span>Optional — defaults to the filename</span></label>
+            <input id="pdf-title" class="text-input" name="title" type="text" maxlength="120" placeholder="e.g. A field guide to paying attention">
+            <div id="turnstile-container" class="turnstile-slot" aria-label="Spam protection"></div>
+            <label class="consent-label"><input id="copyright-check" type="checkbox" required><span>I confirm I have the right to share this document and it does not infringe anyone’s copyright.</span></label>
+            <button id="upload-button" class="button button-primary upload-button" type="submit" disabled>Upload PDF <span aria-hidden="true">↗</span></button>
+            <div class="progress-wrap" id="progress-wrap" hidden><div class="progress-track"><span id="progress-bar"></span></div><div class="progress-caption"><span id="progress-label">Preparing upload…</span><span id="progress-percent">0%</span></div></div>
+            <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+        <p class="privacy-note"><span aria-hidden="true">◇</span> PDFs are stored securely and shared as read-only links. Please only upload documents you’re allowed to share.</p>
+      </section>
+
+      <section class="library-section" id="library" aria-labelledby="library-title">
+        <div class="section-heading library-heading">
+          <div><div class="section-kicker">02 — THE COMMUNITY SHELF</div><h2 id="library-title">Recently shared.</h2></div>
+          <label class="search-box"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="search-input" type="search" placeholder="Find a document…" aria-label="Search PDFs by title"><kbd>⌘ K</kbd></label>
+        </div>
+        <div id="document-list" class="document-list" aria-live="polite">
+          <div class="loading-state"><span class="loading-spinner"></span>Finding something good to read…</div>
+        </div>
+        <p class="library-footer" id="library-footer"></p>
+      </section>
+
+      <section class="viewer-section" id="viewer-section" hidden aria-labelledby="viewer-title">
+        <div class="viewer-heading"><div><div class="section-kicker">SHARED DOCUMENT</div><h2 id="viewer-title">Loading PDF…</h2><p id="viewer-meta"></p></div><a id="viewer-download" class="button button-outline" href="#" target="_blank" rel="noopener">Download PDF <span aria-hidden="true">↓</span></a></div>
+        <div class="viewer-frame"><iframe id="pdf-viewer" title="PDF document viewer" loading="lazy"></iframe></div>
+      </section>
+
+      <div id="config-notice" class="config-notice" hidden></div>
+    </main>
+
+    <footer class="site-footer"><a class="brand footer-brand" href="./"><span class="brand-mark" aria-hidden="true">P</span><span>PDF<span class="brand-light">Share</span></span></a><span>Pass something good along.</span><span>Made for curious minds&nbsp; <span class="footer-star">✳</span></span></footer>
+  </body>
+</html>

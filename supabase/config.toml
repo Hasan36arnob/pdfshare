@@ -1,0 +1,4 @@
+project_id = "pdfshare"
+
+[functions.create-upload]
+verify_jwt = true
