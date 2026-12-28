@@ -6,10 +6,11 @@
   "description": "A lightweight PDF sharing site backed by Supabase.",
   "scripts": {
     "configure": "node --env-file=.env scripts/write-config.mjs",
-    "start": "node --env-file=.env scripts/serve.mjs",
+    "start": "node init && node --env-file=.env scripts/serve.mjs",
     "test": "node --test"
   },
   "devDependencies": {
+    "node-fetch": "^3.3.2",
     "supabase": "^3.8.0"
   }
 }

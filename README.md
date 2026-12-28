@@ -66,6 +66,7 @@ The included workflow runs `npm test`, creates the browser-safe `config.js`, and
 - Anonymous visitors can list/read shared PDFs and publish no metadata except a row backed by a matching uploaded object. They cannot directly insert, alter, or delete metadata or storage objects.
 - Uploader-only deletion is authorized by a high-entropy secret held in that browser's local storage; the database stores only its hash in a private schema. Delete requests are verified server-side, and public visitors cannot access the token table or deletion functions.
 - Deletion access is tied to the browser used for upload. Clearing that browser's site data or switching devices loses the deletion key; there is no recovery flow, and the public share link remains read-only.
+- Only PDFs uploaded after uploader-only deletion was deployed have deletion keys. Older uploads have no owner token and do not show a Delete button.
 - Turnstile is checked by the Edge Function before it issues a signed upload URL. Supabase bucket limits enforce accepted MIME type and maximum object size.
 - Client-side PDF signature checks improve feedback but are not a full malware scanner or a cryptographic proof that a document is safe. Only share files you have rights to distribute; avoid uploading sensitive or confidential documents.
 - Anonymous uploads and share links are public. Uploaders can permanently delete their own PDFs from the browser used for upload; there is no user identity or abuse-report workflow. Configure Turnstile and monitor Supabase usage before sharing the site widely.

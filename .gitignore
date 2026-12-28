@@ -1,5 +1,5 @@
-.env
 config.js
 node_modules/
 supabase/.temp/
 .DS_Store
+config.bat
