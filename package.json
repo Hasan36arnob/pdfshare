@@ -8,5 +8,8 @@
     "configure": "node --env-file=.env scripts/write-config.mjs",
     "start": "node --env-file=.env scripts/serve.mjs",
     "test": "node --test"
+  },
+  "devDependencies": {
+    "supabase": "^3.8.0"
   }
 }

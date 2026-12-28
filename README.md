@@ -22,14 +22,15 @@ The browser uses only the Supabase project URL and its public anon/publishable k
 
 ## Supabase setup
 
-Install the Supabase CLI using its official installation instructions, then authenticate and link your project from this directory:
+Install the project's local Supabase CLI and authenticate from an interactive terminal. The database password is entered by the CLI and never belongs in chat or source control:
 
 ```powershell
-supabase login
-supabase link --project-ref YOUR_PROJECT_REF
-supabase db push
-supabase secrets set TURNSTILE_SECRET_KEY=YOUR_TURNSTILE_SECRET_KEY
-supabase functions deploy create-upload
+npm install
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+npx supabase secrets set TURNSTILE_SECRET_KEY=YOUR_TURNSTILE_SECRET_KEY TURNSTILE_EXPECTED_HOSTNAME=hasan36arnob.github.io
+npx supabase functions deploy create-upload
 ```
 
 The migration creates the public `pdfs` bucket (PDF MIME type, 25 MB limit), the `documents` table, read-only public policies, and the `publish_document` metadata function. Storage writes are issued only through the Edge Function after Turnstile verification. The function uses Supabase's server-managed `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` environment values; do not set or expose the service-role key in the site.
@@ -38,7 +39,7 @@ Add your production website hostname to the Turnstile widget's allowed hostnames
 
 ## Local setup
 
-Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `TURNSTILE_SITE_KEY`. Keep `TURNSTILE_SECRET_KEY` server-side (it is consumed by `supabase secrets set`, not the browser config generator).
+Run `npm install`. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `TURNSTILE_SITE_KEY`. Keep `TURNSTILE_SECRET_KEY` server-side (it is consumed by `supabase secrets set`, not the browser config generator).
 
 ```powershell
 npm run configure

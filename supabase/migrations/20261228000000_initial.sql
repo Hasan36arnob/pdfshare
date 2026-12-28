@@ -53,7 +53,7 @@ begin
     or char_length(btrim(p_title)) not between 1 and 120
     or p_file_name is null
     or char_length(p_file_name) not between 1 and 255
-    or p_file_name !~* '\.pdf$'
+    or right(lower(p_file_name), 4) <> '.pdf'
     or p_file_size is null
     or p_file_size not between 1 and 26214400 then
     raise exception 'Invalid PDF metadata';

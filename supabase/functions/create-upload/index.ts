@@ -23,6 +23,7 @@ Deno.serve(async (request) => {
   }
 
   const turnstileSecret = Deno.env.get("TURNSTILE_SECRET_KEY");
+  const expectedHostname = Deno.env.get("TURNSTILE_EXPECTED_HOSTNAME");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!turnstileSecret || !supabaseUrl || !serviceRoleKey) {
@@ -30,21 +31,30 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "Upload service is not configured" }, 503);
   }
 
-  let payload: { turnstileToken?: unknown; fileSize?: unknown; fileType?: unknown };
+  let requestBody: unknown;
   try {
-    payload = await request.json();
+    requestBody = await request.json();
   } catch {
     return jsonResponse({ error: "Invalid request body" }, 400);
   }
+  if (typeof requestBody !== "object" || requestBody === null || Array.isArray(requestBody)) {
+    return jsonResponse({ error: "Invalid request body" }, 400);
+  }
+  const payload = requestBody as {
+    turnstileToken?: unknown;
+    fileSize?: unknown;
+    fileType?: unknown;
+  };
 
   if (
     typeof payload.turnstileToken !== "string"
     || payload.turnstileToken.length < 1
     || payload.turnstileToken.length > 4096
     || payload.fileType !== "application/pdf"
+    || typeof payload.fileSize !== "number"
     || !Number.isSafeInteger(payload.fileSize)
-    || (payload.fileSize as number) < 1
-    || (payload.fileSize as number) > MAX_FILE_SIZE
+    || payload.fileSize < 1
+    || payload.fileSize > MAX_FILE_SIZE
   ) {
     return jsonResponse({ error: "Invalid PDF upload request" }, 400);
   }
@@ -62,8 +72,11 @@ Deno.serve(async (request) => {
     console.error("Turnstile verification endpoint returned", verification.status);
     return jsonResponse({ error: "Spam verification is unavailable" }, 502);
   }
-  const result = await verification.json();
-  if (!result.success) {
+  const result = await verification.json() as { success?: unknown; hostname?: unknown };
+  if (
+    result.success !== true
+    || (expectedHostname && result.hostname !== expectedHostname)
+  ) {
     return jsonResponse({ error: "Spam verification failed" }, 403);
   }
 
